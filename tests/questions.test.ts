@@ -42,6 +42,7 @@ test("invalid files", (t) => {
     [TEXT.replace('type = "score"', 'type = "rating"'), /bad question urgency/],
     [TEXT.replace('instructions = "How', 'instruction = "How'), /bad question urgency: unexpected field/],
     [TEXT.replace(/event = .*/, "event = 1"), /bad question category/],
+    [TEXT.replace("[category]\n", "criteria = 2026-01-01\n[category]\n"), /bad question worth_acting_on/],
     [`${TEXT}\n[[[`, /TOML/],
     [Buffer.from([0x23, 0xff]), /TOML/],
   ] as [string | Buffer, RegExp][]) {

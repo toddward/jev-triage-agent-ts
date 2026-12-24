@@ -72,7 +72,9 @@ export class JevClient {
     }
     try {
       const raw = await this.#sdk.systemOne({ state: text, questions: qs.questions, model });
-      return { answers: parseAnswers(raw), model: raw.model, raw };
+      const answers = parseAnswers(raw);
+      if (typeof raw.model !== "string") throw new JevError("unexpected JEV answers: no model"); // the SDK doesn't check
+      return { answers, model: raw.model, raw };
     } catch (e) {
       if (e instanceof AuthenticationError || e instanceof PermissionDeniedError) {
         throw new JevConfigError(e.message, { cause: e });

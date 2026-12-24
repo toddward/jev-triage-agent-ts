@@ -21,7 +21,7 @@ function problem(q: any, kind: string): string | null {
   if (extra.length) return `unexpected field: ${extra.join(", ")}`;
   if (typeof q.instructions !== "string") return "instructions must be text";
   if (q.criteria === undefined) return kind === "noul" ? null : "criteria are missing";
-  if (typeof q.criteria !== "object" || Array.isArray(q.criteria) !== (kind === "score")) {
+  if (typeof q.criteria !== "object" || q.criteria instanceof Date || Array.isArray(q.criteria) !== (kind === "score")) {
     return `criteria must be a ${kind === "score" ? "list" : "table"}`;
   }
   if (!Object.values(q.criteria).every((c) => typeof c === "string")) return "criteria must be text";

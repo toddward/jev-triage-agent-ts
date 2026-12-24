@@ -38,6 +38,7 @@ const server = serve({ fetch: app.fetch, port: 8000, hostname: env.HOST || "127.
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.once(signal, () => {
     stop.abort();
-    server.close(() => process.exit(0)); // open requests finish first; a check can stop anywhere
+    // Open requests finish first; a check can stop anywhere. setImmediate lets a cancelled re-check save its scores.
+    server.close(() => setImmediate(() => process.exit(0)));
   });
 }

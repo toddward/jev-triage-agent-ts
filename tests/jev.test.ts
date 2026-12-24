@@ -83,6 +83,10 @@ test("classify sends the pinned model and keeps the raw response", async () => {
   assert.deepEqual([result.model, result.raw, result.answers.category], ["jev-1.16.0", RAW, "correspondence"]);
 });
 
+test("a response without a model is a JevError", async () => {
+  await assert.rejects(client(200, { ...RAW, model: null }).jev.classify("text", qs), { name: "JevError" });
+});
+
 test("a refused key is a config error, other failures aren't", async () => {
   for (const status of [401, 403]) await assert.rejects(client(status, {}).jev.classify("text", qs), JevConfigError);
   for (const status of [400, 429, 500]) {
