@@ -1,0 +1,23 @@
+{
+  "name": "email-triage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "tsc && node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@typesafe-ai/sdk": "^0.7.0",
+    "hono": "^5.0.5",
+    "smol-toml": "^1.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,15 @@
+[accounts]
+names = ["personal"]
+
+[check]
+interval_seconds = 300
+
+[gate]
+skip_below = 0.3
+proceed_at = 0.7
+
+[recheck]
+yes_at = 0.5
+
+[web]
+public_base_url = "http://localhost:8000"

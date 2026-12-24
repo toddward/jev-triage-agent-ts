@@ -1,0 +1,4 @@
+.superpowers/
+.smoke/
+node_modules/
+*.db

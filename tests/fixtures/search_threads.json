@@ -1,0 +1,248 @@
+{
+  "nextPageToken": "page-token-2",
+  "resultCountEstimate": "14",
+  "threads": [
+    {
+      "id": "thread-a",
+      "messageCount": 2,
+      "messages": [
+        {
+          "addressDisplayNames": [
+            {
+              "displayName": "Dana Rivera",
+              "emailAddress": "dana.rivera@example.com"
+            },
+            {
+              "displayName": "Sam Lee",
+              "emailAddress": "sam.lee@example.com"
+            }
+          ],
+          "date": "2026-12-19T15:42:10Z",
+          "historyId": "500101",
+          "id": "msg-a1",
+          "internalDate": "1797694930000",
+          "labelIds": [
+            "INBOX",
+            "UNREAD",
+            "IMPORTANT",
+            "CATEGORY_PERSONAL"
+          ],
+          "sender": "dana.rivera@example.com",
+          "sizeEstimate": 5120,
+          "snippet": "Are you free for the planning call on Tuesday afternoon?",
+          "subject": "Planning call next week",
+          "threadId": "thread-a",
+          "toRecipients": [
+            "sam.lee@example.com"
+          ],
+          "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-a1"
+        },
+        {
+          "addressDisplayNames": [
+            {
+              "displayName": "Sam Lee",
+              "emailAddress": "sam.lee@example.com"
+            },
+            {
+              "displayName": "Dana Rivera",
+              "emailAddress": "dana.rivera@example.com"
+            }
+          ],
+          "date": "2026-12-19T16:05:31Z",
+          "historyId": "500102",
+          "id": "msg-a2",
+          "internalDate": "1797696331000",
+          "labelIds": [
+            "SENT"
+          ],
+          "sender": "sam.lee@example.com",
+          "sizeEstimate": 3301,
+          "snippet": "Tuesday works for me, 2pm?",
+          "subject": "Re: Planning call next week",
+          "threadId": "thread-a",
+          "toRecipients": [
+            "dana.rivera@example.com"
+          ],
+          "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-a2"
+        }
+      ],
+      "viewUrl": "https://mail.google.com/mail/u/0/#all/thread-a"
+    },
+    {
+      "id": "thread-b",
+      "messageCount": 7,
+      "messages": [
+        {
+          "addressDisplayNames": [
+            {
+              "displayName": "Sam Lee",
+              "emailAddress": "sam.lee@example.com"
+            },
+            {
+              "displayName": "Maple Court HOA",
+              "emailAddress": "events@hoa.example.com"
+            },
+            {
+              "displayName": "Priya Shah",
+              "emailAddress": "priya.shah@example.com"
+            }
+          ],
+          "date": "2026-12-16T11:15:00Z",
+          "historyId": "500105",
+          "id": "msg-b3",
+          "internalDate": "1797419700000",
+          "labelIds": [
+            "SENT"
+          ],
+          "sender": "sam.lee@example.com",
+          "sizeEstimate": 3011,
+          "snippet": "Count me in for the morning shift.",
+          "subject": "Re: Holiday lights on the common",
+          "threadId": "thread-b",
+          "toRecipients": [
+            "events@hoa.example.com",
+            "priya.shah@example.com"
+          ],
+          "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-b3"
+        },
+        {
+          "addressDisplayNames": [
+            {
+              "displayName": "Maple Court HOA",
+              "emailAddress": "events@hoa.example.com"
+            },
+            {
+              "displayName": "Sam Lee",
+              "emailAddress": "sam.lee@example.com"
+            },
+            {
+              "displayName": "Priya Shah",
+              "emailAddress": "priya.shah@example.com"
+            }
+          ],
+          "date": "2026-12-17T12:15:00Z",
+          "historyId": "500106",
+          "id": "msg-b4",
+          "internalDate": "1797509700000",
+          "labelIds": [
+            "INBOX",
+            "CATEGORY_FORUMS"
+          ],
+          "sender": "events@hoa.example.com",
+          "sizeEstimate": 3048,
+          "snippet": "Thanks all, we have six people so far.",
+          "subject": "Re: Holiday lights on the common",
+          "threadId": "thread-b",
+          "toRecipients": [
+            "sam.lee@example.com",
+            "priya.shah@example.com"
+          ],
+          "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-b4"
+        },
+        {
+          "addressDisplayNames": [
+            {
+              "displayName": "Priya Shah",
+              "emailAddress": "priya.shah@example.com"
+            },
+            {
+              "displayName": "Maple Court HOA",
+              "emailAddress": "events@hoa.example.com"
+            },
+            {
+              "displayName": "Sam Lee",
+              "emailAddress": "sam.lee@example.com"
+            }
+          ],
+          "date": "2026-12-18T13:15:00Z",
+          "historyId": "500107",
+          "id": "msg-b5",
+          "internalDate": "1797599700000",
+          "labelIds": [
+            "INBOX",
+            "CATEGORY_FORUMS"
+          ],
+          "sender": "priya.shah@example.com",
+          "sizeEstimate": 3085,
+          "snippet": "Does anyone have spare extension cords?",
+          "subject": "Re: Holiday lights on the common",
+          "threadId": "thread-b",
+          "toRecipients": [
+            "events@hoa.example.com",
+            "sam.lee@example.com"
+          ],
+          "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-b5"
+        },
+        {
+          "addressDisplayNames": [
+            {
+              "displayName": "Sam Lee",
+              "emailAddress": "sam.lee@example.com"
+            },
+            {
+              "displayName": "Maple Court HOA",
+              "emailAddress": "events@hoa.example.com"
+            },
+            {
+              "displayName": "Priya Shah",
+              "emailAddress": "priya.shah@example.com"
+            }
+          ],
+          "date": "2026-12-19T14:15:00Z",
+          "historyId": "500108",
+          "id": "msg-b6",
+          "internalDate": "1797689700000",
+          "labelIds": [
+            "SENT"
+          ],
+          "sender": "sam.lee@example.com",
+          "sizeEstimate": 3122,
+          "snippet": "I have one long cord I can lend.",
+          "subject": "Re: Holiday lights on the common",
+          "threadId": "thread-b",
+          "toRecipients": [
+            "events@hoa.example.com",
+            "priya.shah@example.com"
+          ],
+          "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-b6"
+        },
+        {
+          "addressDisplayNames": [
+            {
+              "displayName": "Maple Court HOA",
+              "emailAddress": "events@hoa.example.com"
+            },
+            {
+              "displayName": "Sam Lee",
+              "emailAddress": "sam.lee@example.com"
+            },
+            {
+              "displayName": "Priya Shah",
+              "emailAddress": "priya.shah@example.com"
+            }
+          ],
+          "date": "2026-12-20T15:15:00Z",
+          "historyId": "500109",
+          "id": "msg-b7",
+          "internalDate": "1797779700000",
+          "labelIds": [
+            "INBOX",
+            "UNREAD",
+            "CATEGORY_FORUMS"
+          ],
+          "sender": "events@hoa.example.com",
+          "sizeEstimate": 3159,
+          "snippet": "Final plan: meet at the clubhouse at 9am.",
+          "subject": "Re: Holiday lights on the common",
+          "threadId": "thread-b",
+          "toRecipients": [
+            "sam.lee@example.com",
+            "priya.shah@example.com"
+          ],
+          "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-b7"
+        }
+      ],
+      "viewUrl": "https://mail.google.com/mail/u/0/#all/thread-b"
+    }
+  ]
+}

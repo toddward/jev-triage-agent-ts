@@ -1,0 +1,32 @@
+[worth_acting_on]
+type = "noul"
+instructions = "Does this email need the recipient to do, decide, reply to or keep track of something?"
+
+[category]
+type = "choice"
+instructions = "Which kind of email is this?"
+[category.criteria]
+event = "An invitation, appointment or schedule with a date."
+request = "Someone asks the recipient to do, decide or review something, including reviewing a document."
+correspondence = "A person writing to the recipient directly, including businesses they're dealing with (a coach, a contractor, a shop about an order), when it isn't an event or a request."
+transaction = "Money moved or an order changed: charges, payments, bills, statements, receipts, shipping."
+notification = "Any other automated notice about an account or service."
+bulk = "Promotions, sales and newsletters sent to a list."
+
+[category_fits]
+type = "noul"
+instructions = "Does one of these categories clearly fit this email: event, request, correspondence, transaction, notification, bulk?"
+
+[action]
+type = "choice"
+instructions = "What should happen next with this email?"
+[action.criteria]
+add_to_calendar = "It has a date to keep."
+draft_reply = "Someone expects an answer."
+create_task = "Something to do later, such as pay, sign or fix."
+file = "Nothing to do; keep it for reference."
+
+[urgency]
+type = "score"
+instructions = "How soon does this need attention?"
+criteria = ["can wait", "this week", "today", "right now"]

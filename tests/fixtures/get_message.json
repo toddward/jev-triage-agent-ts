@@ -1,0 +1,42 @@
+{
+  "addressDisplayNames": [
+    {
+      "displayName": "Dana Rivera",
+      "emailAddress": "dana.rivera@example.com"
+    },
+    {
+      "displayName": "Sam Lee",
+      "emailAddress": "sam.lee@example.com"
+    }
+  ],
+  "attachments": [
+    {
+      "filename": "agenda.pdf",
+      "mimeType": "application/pdf"
+    },
+    {
+      "filename": "venue-map.png",
+      "mimeType": "image/png"
+    }
+  ],
+  "date": "2026-12-19T15:42:10Z",
+  "historyId": "500101",
+  "id": "msg-a1",
+  "internalDate": "1797694930000",
+  "labelIds": [
+    "INBOX",
+    "UNREAD",
+    "IMPORTANT",
+    "CATEGORY_PERSONAL"
+  ],
+  "plaintextBody": "Hi Sam,\n\nAre you free for the planning call on Tuesday afternoon? The agenda and the venue map are attached.\n\nDana",
+  "sender": "dana.rivera@example.com",
+  "sizeEstimate": 5120,
+  "snippet": "Are you free for the planning call on Tuesday afternoon?",
+  "subject": "Planning call next week",
+  "threadId": "thread-a",
+  "toRecipients": [
+    "sam.lee@example.com"
+  ],
+  "viewUrl": "https://mail.google.com/mail/u/0/#all/msg-a1"
+}
