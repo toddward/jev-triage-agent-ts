@@ -54,7 +54,7 @@ export function loadSettings(path: string, env: Env): Settings {
     values[field] = value;
   }
   const settings: Settings = { ...DEFAULTS, ...values, accounts, people };
-  settings.publicBaseUrl = settings.publicBaseUrl.replace(/\/+$/, "");
+  settings.publicBaseUrl = (env.PUBLIC_BASE_URL || settings.publicBaseUrl).replace(/\/+$/, "");
   settings.dataDir = env.DATA_DIR || settings.dataDir;
   settings.questionsPath = env.QUESTIONS_PATH || settings.questionsPath;
   return settings;

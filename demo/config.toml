@@ -1,0 +1,6 @@
+# The demo checks no mail. See demo/start.ts.
+[accounts]
+names = []
+
+[dashboard]
+people = ["Alex", "Sam", "Jordan"]

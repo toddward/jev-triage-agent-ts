@@ -45,9 +45,10 @@ test("dashboard people", (t) => {
   for (const bad of ['people = "Alex"', 'people = [""]', "people = [1]"]) assert.throws(() => people(bad), /people/);
 });
 
-test("environment overrides the paths", (t) => {
-  const s = loadSettings(config(t, MINIMAL), { DATA_DIR: "/d", QUESTIONS_PATH: "/q.toml" });
-  assert.deepEqual([s.dataDir, s.questionsPath], ["/d", "/q.toml"]);
+test("environment overrides the paths and the public address", (t) => {
+  const env = { DATA_DIR: "/d", QUESTIONS_PATH: "/q.toml", PUBLIC_BASE_URL: "http://10.0.0.5:8001/" };
+  const s = loadSettings(config(t, MINIMAL), env);
+  assert.deepEqual([s.dataDir, s.questionsPath, s.publicBaseUrl], ["/d", "/q.toml", "http://10.0.0.5:8001"]);
 });
 
 test("a wrong type stops the start", (t) => {
