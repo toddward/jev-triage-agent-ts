@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { Db } from "../src/db.ts";
 import { iso, type Mark } from "../src/models.ts";
-import { answers, event, HOUR, jevResult, NOW, ref, RIGHT, tempDir } from "./helpers.ts";
+import { answers, captureLog, event, HOUR, jevResult, NOW, ref, RIGHT, tempDir } from "./helpers.ts";
 
 const LATER = new Date(NOW.getTime() + HOUR);
 const WRONG: Mark = { kind: "wrong", worth: false, category: "bulk", action: "file", note: "newsletter" };
@@ -220,4 +220,15 @@ test("undo only reverses the clearing it was shown for", () => {
   db.clearEvent(1, "dismissed", "Sam", LATER);
   assert.equal(db.undoClear(1, iso(NOW)), false);
   assert.equal(db.getEvent(1)!.state, "dismissed");
+});
+
+test("a dashboard event that can't be saved doesn't lose the classification", (t) => {
+  const { lines, errors } = captureLog(t);
+  const db = memory();
+  db.saveMessage("personal", ref("m1"));
+  db.recordTriage("m1", jevResult(), "v1", 10, false, event("m1", { action: "dance" }));
+  assert.equal(db.listRows()[0]!.status, "ok");
+  assert.deepEqual(db.openEvents(), []);
+  assert.deepEqual(lines, ["dashboard event for m1 not saved"]);
+  assert.match(String(errors[0]), /EventError: .*action/);
 });

@@ -223,3 +223,37 @@ test("an unexpected error is stored and logged in full", async (t) => {
   assert.equal(db.accountState("personal").lastError, "RangeError: database full");
   assert.deepEqual(errors, [error]);
 });
+
+test("promoted mail becomes a dashboard card", async (t) => {
+  captureLog(t);
+  const linked = ref("m1", { viewUrl: "https://mail.google.com/m1" });
+  const { db, checker } = setup({ personal: new FakeGmail([page([linked, ref("m2")])]) });
+  await checker.checkAll();
+  await checker.checkAll();
+  const cards = db.openEvents().sort((a, b) => a.sourceId.localeCompare(b.sourceId));
+  assert.deepEqual(cards.map((c) => [c.source, c.sourceId, c.title, c.from, c.occurredAt, c.link, c.sure]), [
+    ["personal (Gmail)", "m1", linked.subject, linked.sender, linked.date, linked.viewUrl, true],
+    ["personal (Gmail)", "m2", "Subject m2", "m2@example.com", linked.date, null, true],
+  ]);
+});
+
+test("skipped mail gets no card", async (t) => {
+  captureLog(t);
+  const { db, jev, checker, rows } = setup({ personal: new FakeGmail([page([ref("m1")])]) });
+  jev.answers = answers({ worth_acting_on: 0.2 });
+  await checker.checkAll();
+  assert.equal(rows().get("m1")!.status, "ok");
+  assert.deepEqual(db.openEvents(), []);
+});
+
+test("a message that succeeds on a retry gets a card with its Gmail link", async (t) => {
+  captureLog(t);
+  const link = "https://mail.google.com/m1";
+  const { db, jev, checker } = setup({ personal: new FakeGmail([page([ref("m1", { viewUrl: link })])]) });
+  jev.raises = new JevError("JEV timed out");
+  await checker.checkAll();
+  assert.deepEqual(db.openEvents(), []);
+  jev.raises = null;
+  await checker.checkAll();
+  assert.deepEqual(db.openEvents().map((c) => [c.sourceId, c.link]), [["m1", link]]);
+});

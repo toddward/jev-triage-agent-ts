@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { checkEvent, type BoardEvent, type Card } from "./events.ts";
+import { checkEvent, type BoardEvent, type Card, type SourceItem } from "./events.ts";
+import { log } from "./log.ts";
 import {
   gmailTab, iso, type Agreement, type JevResult, type Mark, type MessageRef, type Scores, type TriageAnswers,
 } from "./models.ts";
@@ -233,13 +234,30 @@ export class Db {
     return id;
   }
 
-  recordTriage(messageId: string, result: JevResult, questionVersion: string, bodyChars: number, wasCut: boolean): void {
+  /** A saved message as a dashboard item. */
+  messageItem(messageId: string, source: string): SourceItem {
+    const r = this.#get("SELECT * FROM messages WHERE id = ?", messageId);
+    return {
+      source, sourceId: r.id, title: r.subject, from: r.sender, occurredAt: new Date(r.received), link: r.view_url || null,
+    };
+  }
+
+  /** `event` is the dashboard card, if it gets one. A card that can't be saved doesn't lose the classification. */
+  recordTriage(
+    messageId: string, result: JevResult, questionVersion: string, bodyChars: number, wasCut: boolean,
+    event: BoardEvent | null = null,
+  ): void {
     this.#transaction(() => {
       this.#run(
         "INSERT OR REPLACE INTO triage (message_id, model, question_version, answers, raw) VALUES (?, ?, ?, ?, ?)",
         messageId, result.model, questionVersion, dump(result.answers), JSON.stringify(result.raw));
       this.#run("UPDATE messages SET status = 'ok', last_error = NULL, body_chars = ?, was_cut = ? WHERE id = ?",
         bodyChars, Number(wasCut), messageId);
+      try {
+        if (event) this.saveEvent(event);
+      } catch (e) {
+        log(`dashboard event for ${messageId} not saved`, e);
+      }
     });
   }
 

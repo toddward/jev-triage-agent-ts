@@ -4,6 +4,7 @@ import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { MissingCredentials, type Settings } from "./config.ts";
 import type { Db } from "./db.ts";
+import { toEvent } from "./events.ts";
 import * as gate from "./gate.ts";
 import { SignInError, type SignIn, type Tokens } from "./google_auth.ts";
 import { buildInput, JevError, type JevClient } from "./jev.ts";
@@ -93,7 +94,9 @@ export function createApp({ settings, db, checker, rechecker, signin, tokens, je
     const { text, wasCut } = buildInput(
       { id, threadId: id, sender, to: [], date: when, subject, body, attachmentNames: [] }, settings.bodyCharLimit);
     try {
-      db.recordTriage(id, await jev.classify(text, qs), qs.version, body.length, wasCut);
+      const result = await jev.classify(text, qs);
+      const event = toEvent(db.messageItem(id, "test"), result.answers, settings);
+      db.recordTriage(id, result, qs.version, body.length, wasCut, event);
     } catch (e) {
       if (!(e instanceof JevError)) throw e;
       db.recordFailure(id, String(e));
