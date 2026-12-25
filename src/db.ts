@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { checkEvent, type BoardEvent, type Card } from "./events.ts";
 import {
   gmailTab, iso, type Agreement, type JevResult, type Mark, type MessageRef, type Scores, type TriageAnswers,
 } from "./models.ts";
@@ -68,6 +69,23 @@ CREATE TABLE IF NOT EXISTS recheck_results (
     mark TEXT,
     error TEXT
 );
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY,
+    source TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    sender TEXT NOT NULL,
+    occurred TEXT NOT NULL,
+    link TEXT,
+    category TEXT NOT NULL,
+    action TEXT NOT NULL,
+    urgency TEXT NOT NULL,
+    sure INTEGER NOT NULL,
+    state TEXT NOT NULL DEFAULT 'open',
+    cleared_by TEXT,
+    cleared_at TEXT,
+    UNIQUE (source, source_id)
+);
 `;
 
 // Joins each message to its latest mark, if any.
@@ -129,6 +147,12 @@ const time = (text: string | null) => (text === null ? null : new Date(text));
 const toRun = (r: any): RecheckRun => ({
   id: r.id, questionVersion: r.question_version, model: r.model, started: new Date(r.started),
   finished: time(r.finished), scores: load(r.scores), skipped: r.skipped, error: r.error,
+});
+
+const toCard = (r: any): Card => ({
+  id: r.id, source: r.source, sourceId: r.source_id, title: r.title, from: r.sender, occurredAt: new Date(r.occurred),
+  link: r.link, category: r.category, action: r.action, urgency: r.urgency, sure: Boolean(r.sure), state: r.state,
+  clearedBy: r.cleared_by, clearedAt: time(r.cleared_at),
 });
 
 export class Db {
@@ -317,5 +341,36 @@ export class Db {
       messageId: r.id, sender: r.sender, subject: r.subject, new: load(r.answers), mark: load(r.mark),
       original: load(r.original), agreement: load(r.agreement) as Agreement,
     })).filter(({ agreement: a }) => !(a.worth && a.category && a.action));
+  }
+
+  /** The only way onto the dashboard. Returns false for a repeat, which changes nothing. */
+  saveEvent(e: BoardEvent): boolean {
+    checkEvent(e);
+    return this.#run(
+      `INSERT INTO events (source, source_id, title, sender, occurred, link, category, action, urgency, sure)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (source, source_id) DO NOTHING`,
+      e.source, e.sourceId, e.title, e.from, iso(e.occurredAt), e.link, e.category, e.action, e.urgency, Number(e.sure),
+    ).changes === 1;
+  }
+
+  openEvents(): Card[] {
+    return this.#all("SELECT * FROM events WHERE state = 'open' ORDER BY occurred DESC, id DESC").map(toCard);
+  }
+
+  getEvent(id: number): Card | null {
+    const r = this.#get("SELECT * FROM events WHERE id = ?", id);
+    return r ? toCard(r) : null;
+  }
+
+  /** Returns false if someone cleared it first. */
+  clearEvent(id: number, state: "done" | "dismissed", by: string | null, when: Date): boolean {
+    return this.#run("UPDATE events SET state = ?, cleared_by = ?, cleared_at = ? WHERE id = ? AND state = 'open'",
+      state, by, iso(when), id).changes === 1;
+  }
+
+  /** `clearedAt` names the clearing to reverse: a later one by someone else stays. */
+  undoClear(id: number, clearedAt: string): boolean {
+    return this.#run("UPDATE events SET state = 'open', cleared_by = NULL, cleared_at = NULL WHERE id = ? AND cleared_at = ?",
+      id, clearedAt).changes === 1;
   }
 }

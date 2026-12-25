@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mock, type TestContext } from "node:test";
 import type { Settings } from "../src/config.ts";
+import type { BoardEvent } from "../src/events.ts";
 import { GmailError, type Gmail } from "../src/gmail.ts";
 import type { Email, JevResult, Mark, MessageRef, SearchPage, TriageAnswers } from "../src/models.ts";
 import { loadQuestions } from "../src/questions.ts";
@@ -50,6 +51,14 @@ export function ref(id: string, overrides: Partial<MessageRef> = {}): MessageRef
   return {
     id, threadId: "t1", sender: `${id}@example.com`, date: new Date(NOW.getTime() - HOUR), labelIds: ["INBOX"],
     subject: `Subject ${id}`, snippet: "snip", viewUrl: "", ...overrides,
+  };
+}
+
+export function event(sourceId: string, overrides: Partial<BoardEvent> = {}): BoardEvent {
+  return {
+    source: "personal (Gmail)", sourceId, title: `Title ${sourceId}`, from: "a@example.com", occurredAt: NOW,
+    link: `https://mail.google.com/${sourceId}`, category: "request", action: "draft_reply", urgency: "today", sure: true,
+    ...overrides,
   };
 }
 
