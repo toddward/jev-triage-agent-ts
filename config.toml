@@ -13,3 +13,7 @@ yes_at = 0.5
 
 [web]
 public_base_url = "http://localhost:8000"
+
+# Names for "View as" on the dashboard. Without them, cards are cleared without a name.
+# [dashboard]
+# people = ["Alex", "Sam"]

@@ -87,6 +87,7 @@ ${a ? html`<td>${yesNo(a.worth_acting_on >= d.yesAt)} ${a.worth_acting_on.toFixe
 }
 
 export const indexPage = (d: IndexData) => layout(html`<h1>Email triage</h1>
+<p><a href="/dashboard">Dashboard</a></p>
 
 <form method="get" action="/">
 <label>mailbox ${select("mailbox", d.mailboxes, d.mailbox, "all")}</label>

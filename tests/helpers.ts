@@ -26,7 +26,7 @@ export function tempDir(t: TestContext): string {
 
 export function settings(overrides: Partial<Settings> = {}): Settings {
   return {
-    accounts: ["personal"], checkIntervalSeconds: 300, publicBaseUrl: "http://localhost:8000", dataDir: "/nonexistent",
+    accounts: ["personal"], people: [], checkIntervalSeconds: 300, publicBaseUrl: "http://localhost:8000", dataDir: "/nonexistent",
     questionsPath: QUESTIONS, skipBelow: 0.3, proceedAt: 0.7, yesAt: 0.5, maxAttempts: 3, bodyCharLimit: 50_000,
     jevModel: "jev-1.16.0", jevBaseUrl: "https://jev.invalid", gmailMcpUrl: "https://gmail.invalid/mcp", ...overrides,
   };
