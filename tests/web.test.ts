@@ -46,16 +46,16 @@ function includes(html: string, ...texts: string[]): void {
   for (const text of texts) assert.ok(html.includes(text), `missing ${text}`);
 }
 
-test("the table shows verdict, tab, confidence and errors", async (t) => {
+test("each email shows verdict, tab, confidence and errors", async (t) => {
   const { db, seed, html } = setup(t);
   seed("m1", { labelIds: ["INBOX", "CATEGORY_PROMOTIONS"] });
   seed("m2", { a: null });
   db.recordFailure("m2", "boom");
   seed("m3", { a: A({ worth_acting_on: 0.2, category_fits: 0.4 }), labelIds: ["INBOX", "IMPORTANT"], wasCut: true });
-  includes(await html(), "<td>2026-12-20 11:00</td>", "m1@example.com", "<td>Subject m1</td>", "<td>proceed</td>",
-    "<td>Promotions</td>", "<td>0.88</td>", "<td>yes 0.90</td>", "<td>request / draft_reply</td>",
-    "error: boom (attempts: 1)", "<td>no 0.20</td>", "<td>request (fit 0.40) / draft_reply</td>", "<td>skip</td>",
-    "<small>cut</small>", "<small>important</small>");
+  includes(await html(), "2026-12-20 11:00 UTC</time>", "m1@example.com", ">Subject m1</h3>", '<span class="sure">proceed</span>',
+    "worth acting on: yes 0.90, confidence 0.88, Gmail tab: Promotions", "<span>request / draft_reply</span>", "<span>this week</span>",
+    "error: boom (attempts: 1)", "worth acting on: no 0.20", "<span>request (fit 0.40) / draft_reply</span>", "<span>skip</span>",
+    "<span>cut</span>", "<span>important</span>");
 });
 
 test("the subject links to Gmail, and mail can't inject HTML", async (t) => {
@@ -63,10 +63,24 @@ test("the subject links to Gmail, and mail can't inject HTML", async (t) => {
   seed("m1", { viewUrl: "https://mail.google.com/mail/u/1/#all/m1" });
   seed("m2", { subject: "<script>x</script>", sender: '"><img src=x>' });
   const page = await html();
-  includes(page, '<td><a href="https://mail.google.com/mail/u/1/#all/m1" target="_blank" rel="noopener noreferrer">Subject m1</a></td>',
+  includes(page, '<h3><a href="https://mail.google.com/mail/u/1/#all/m1" target="_blank" rel="noopener noreferrer">Subject m1</a></h3>',
     "&lt;script&gt;x&lt;/script&gt;");
-  assert.ok(!page.includes("<script>") && !page.includes("<img"));
+  assert.ok(!page.includes("<script>x") && !page.includes("<img"));
   assert.ok(!(await html('/?mailbox="><img src=x>')).includes("<img"));
+});
+
+test("both pages and the re-check page share one look", async (t) => {
+  const { db, html } = setup(t);
+  const id = db.startRecheck("abc123", "jev-1.16.0", NOW);
+  const look = (page: string) => /:root \{[^]*?\n@media \(prefers-color-scheme: dark\)[^]*?\n\} \}/.exec(page)?.[0];
+  const board = await html("/dashboard");
+  assert.ok(look(board));
+  for (const page of [await html(), await html(`/recheck/${id}`)]) {
+    assert.equal(look(page), look(board));
+    includes(page, 'name="viewport"');
+    assert.ok(!page.includes('http-equiv="refresh"')); // a reload would throw away a half-typed note or sample
+  }
+  includes(board, 'http-equiv="refresh"');
 });
 
 test("filters", async (t) => {

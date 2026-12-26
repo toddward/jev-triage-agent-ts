@@ -1,38 +1,45 @@
-/** The two pages. `html` escapes every value put into it. */
+/** The triage page and the re-check page. `html` escapes every value put into it. */
 
 import { html } from "hono/html";
 import type { AccountState, Disagreement, RecheckRun, Row } from "./db.ts";
 import type { Verdict } from "./gate.ts";
 import { ACTIONS, CATEGORIES, NONE_FITS, type Agreement, type Truth } from "./models.ts";
-
-type Html = ReturnType<typeof html>;
+import { layout, select, time, type Html } from "./page.ts";
 
 const FIELDS: [string, keyof Agreement][] = [["worth acting on", "worth"], ["category", "category"], ["action", "action"]];
 
 const yesNo = (value: boolean) => (value ? "yes" : "no");
-const minute = (date: Date) => date.toISOString().slice(0, 16).replace("T", " ");
 const answer = (t: Truth) => `${yesNo(t.worth)}, ${t.category} / ${t.action}`;
 
-const layout = (content: Html) => html`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Email triage</title>
-<style>
-table { border-collapse: collapse; }
-th, td { border: 1px solid #ccc; padding: 2px 6px; text-align: left; vertical-align: top; }
-form { display: inline; }
-</style>
-</head>
-<body>
-${content}
-</body>
-</html>
-`;
+const TAG: Partial<Record<Verdict, string>> = { proceed: "sure", review: "unsure" };
 
-const select = (name: string, options: string[], current: string | null, blank?: string) => html`<select name="${name}">
-${blank && html`<option value="">${blank}</option>`}${options.map((o) =>
-    html`<option value="${o}"${o === current ? html` selected` : ""}>${o}</option>`)}</select>`;
+const STYLE = html`<style>
+main { display: grid; gap: 12px; }
+.panel { background: var(--card); border-radius: 8px; padding: 14px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.panel > div { flex: 1 1 320px; overflow-wrap: anywhere; }
+.panel .acts { margin: 0; flex: none; flex-wrap: wrap; }
+summary { cursor: pointer; padding: 7px 14px; list-style: none; width: max-content; }
+summary::-webkit-details-marker { display: none; }
+details[open] > summary { background: var(--lane); }
+details form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+input, textarea { background: var(--card); color: var(--ink); padding: 8px 10px; min-width: 0; max-width: 100%; }
+textarea { flex: 1 1 100%; }
+.sample { flex: 1 1 100%; }
+.sample input { flex: 1 1 220px; }
+.mark { flex-wrap: wrap; }
+.tags + .meta { margin-top: 8px; }
+.tags .sure { background: var(--act); color: var(--on-act); border-color: transparent; }
+@media (min-width: 761px) {
+  article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; align-items: center; }
+  article:has(details[open]) { grid-template-columns: minmax(0, 1fr); }
+  article:not(:has(details[open])) .acts { margin-top: 0; }
+}
+.scroll { background: var(--card); border-radius: 8px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid var(--rule); padding: 10px 14px; text-align: left; vertical-align: top; }
+th { color: var(--soft); font-size: 14px; font-weight: 400; }
+tr:last-child td { border-bottom: 0; }
+</style>`;
 
 export type IndexData = {
   rows: { row: Row; verdict: Verdict | null; confidence: number | null }[];
@@ -56,78 +63,79 @@ function summary(latest: RecheckRun, previous: RecheckRun | undefined): Html {
   return html`<p><a href="/recheck/${latest.id}">question set ${latest.questionVersion}, ${day}: ${scores.join(", ")}, ${latest.skipped} couldn't check</a>${latest.error && `; error: ${latest.error}`}</p>`;
 }
 
-function markCell(row: Row, d: IndexData): Html {
-  const { mark, answers: a } = row;
+const titleOf = (row: Row) => row.subject.trim() || "(no subject)";
+
+function markForms(row: Row, d: IndexData): Html {
+  const a = row.answers!;
   const action = `/marks/${encodeURIComponent(row.messageId)}${d.keep}`;
-  return html`${mark && html`${mark.kind === "right" ? "marked right" : `corrected: ${answer(mark)}`}${mark.note && ` (${mark.note})`}<br>`}
-${a && html`<form method="post" action="${action}"><input type="hidden" name="kind" value="right"><button>right</button></form>
+  return html`<div class="acts mark"><form method="post" action="${action}"><input type="hidden" name="kind" value="right"><button aria-label="Right: ${titleOf(row)}">Right</button></form>
+<details><summary aria-label="Wrong: ${titleOf(row)}">Wrong…</summary>
 <form method="post" action="${action}"><input type="hidden" name="kind" value="wrong">
-${select("worth", ["yes", "no"], yesNo(a.worth_acting_on >= d.yesAt))}
-${select("category", [...CATEGORIES, NONE_FITS], a.category)}
-${select("action", ACTIONS, a.action)}
-<input name="note" placeholder="note"><button>wrong</button></form>`}`;
+${select("worth", ["yes", "no"], yesNo(a.worth_acting_on >= d.yesAt), { label: "worth acting on" })}
+${select("category", [...CATEGORIES, NONE_FITS], a.category, { label: "category" })}
+${select("action", ACTIONS, a.action, { label: "action" })}
+<input name="note" placeholder="note" aria-label="note"><button class="done">Save correction</button></form></details></div>`;
 }
 
-function tableRow({ row, verdict, confidence }: IndexData["rows"][number], d: IndexData): Html {
-  const a = row.answers;
-  return html`<tr>
-<td>${minute(row.received)}</td>
-<td>${row.account}</td>
-<td>${row.sender}</td>
-<td>${row.viewUrl ? html`<a href="${row.viewUrl}" target="_blank" rel="noopener noreferrer">${row.subject}</a>` : row.subject}${row.wasCut && html` <small>cut</small>`}${row.important && html` <small>important</small>`}</td>
-${a ? html`<td>${yesNo(a.worth_acting_on >= d.yesAt)} ${a.worth_acting_on.toFixed(2)}</td>
-<td>${a.category}${a.category_fits < d.yesAt && ` (fit ${a.category_fits.toFixed(2)})`} / ${a.action}</td>
-<td>${a.urgency_label}</td>
-<td>${confidence!.toFixed(2)}</td>
-<td>${verdict}</td>` : html`<td colspan="5">error: ${row.lastError} (attempts: ${row.attempts})</td>`}
-<td>${row.gmailTab}</td>
-<td>${markCell(row, d)}</td>
-</tr>
+function emailCard({ row, verdict, confidence }: IndexData["rows"][number], d: IndexData): Html {
+  const { answers: a, mark } = row;
+  return html`<article>
+<div>
+<h3>${row.viewUrl ? html`<a href="${row.viewUrl}" target="_blank" rel="noopener noreferrer">${titleOf(row)}</a>` : titleOf(row)}</h3>
+<p class="from">${row.sender}</p>
+<p class="meta">${row.account}, ${time(row.received, true)}</p>
+<p class="meta">${a && `worth acting on: ${yesNo(a.worth_acting_on >= d.yesAt)} ${a.worth_acting_on.toFixed(2)}, confidence ${confidence!.toFixed(2)}, `}Gmail tab: ${row.gmailTab}</p>
+${!a && html`<p class="hot">error: ${row.lastError} (attempts: ${row.attempts})</p>`}
+<div class="tags">${a && html`<span${TAG[verdict!] ? html` class="${TAG[verdict!]}"` : ""}>${verdict}</span><span>${a.category}${a.category_fits < d.yesAt && ` (fit ${a.category_fits.toFixed(2)})`} / ${a.action}</span><span>${a.urgency_label}</span>`}${row.important && html`<span>important</span>`}${row.wasCut && html`<span>cut</span>`}</div>
+${mark && html`<p class="meta">${mark.kind === "right" ? "marked right" : `corrected: ${answer(mark)}`}${mark.note && ` (${mark.note})`}</p>`}
+</div>
+${a && markForms(row, d)}
+</article>
 `;
 }
 
-export const indexPage = (d: IndexData) => layout(html`<h1>Email triage</h1>
-<p><a href="/dashboard">Dashboard</a></p>
-
-<form method="get" action="/">
-<label>mailbox ${select("mailbox", d.mailboxes, d.mailbox, "all")}</label>
-<label>category ${select("category", CATEGORIES, d.category, "all")}</label>
-<label>verdict ${select("verdict", ["skip", "review", "proceed"], d.verdict, "all")}</label>
-<button>Filter</button>
+export const indexPage = (d: IndexData) => layout("Email triage", STYLE, html`<header>
+<div><h1>Email triage</h1>
+<p>${d.rows.length} email${d.rows.length === 1 ? "" : "s"} shown</p></div>
+<form class="filters" method="get" action="/">
+<label>Mailbox ${select("mailbox", d.mailboxes, d.mailbox, { blank: "All", submit: true })}</label>
+<label>Category ${select("category", CATEGORIES, d.category, { blank: "All", submit: true })}</label>
+<label>Verdict ${select("verdict", ["skip", "review", "proceed"], d.verdict, { blank: "All", submit: true })}</label>
+<noscript><button>Show</button></noscript>
+<a href="/dashboard">Dashboard</a>
 </form>
-
-<ul>
-${d.accounts.map(({ name, state, connect }) => html`<li>${name}: last check ${state.lastSuccess ? minute(state.lastSuccess) : "never"}${state.lastError && `; error: ${state.lastError}`}${state.warning && `; ${state.warning}`}${connect && html`; <a href="/signin/${name}">Connect</a>`}</li>
-`)}</ul>
-
-<div>
-<form method="post" action="/poll${d.keep}"><button>Check now</button></form>
+</header>
+<main>
+<div class="panel">
+<div>${d.accounts.map(({ name, state, connect }) => html`<p>${name}: last check ${state.lastSuccess ? time(state.lastSuccess, true) : "never"}${state.lastError && html`; <span class="hot">error: ${state.lastError}</span>`}${state.warning && `; ${state.warning}`}${connect && html`; <a href="/signin/${name}">Connect</a>`}</p>
+`)}${d.latest && summary(d.latest, d.previous)}</div>
+<div class="acts">
+<form method="post" action="/poll${d.keep}"><button class="done">Check now</button></form>
 ${d.recheckRunning ? "re-checking…" : html`<form method="post" action="/recheck${d.keep}"><button>Re-check marked rows</button></form>`}
 </div>
-
-${d.latest && summary(d.latest, d.previous)}
-
+<details class="sample"><summary>Try a sample…</summary>
 <form method="post" action="/test${d.keep}">
-Try a sample:
-<input name="sender" placeholder="from" required>
-<input name="subject" placeholder="subject" required>
-<textarea name="body" placeholder="body" rows="3" cols="60" required></textarea>
-<button>Classify</button>
-</form>
+<input name="sender" placeholder="from" aria-label="from" required>
+<input name="subject" placeholder="subject" aria-label="subject" required>
+<textarea name="body" placeholder="body" aria-label="body" rows="3" required></textarea>
+<button class="done">Classify</button>
+</form></details>
+</div>
+<section>
+${d.rows.length ? d.rows.map((r) => emailCard(r, d)) : html`<p class="empty">Nothing here.</p>`}</section>
+</main>`);
 
-<table>
-<tr><th>time (UTC)</th><th>mailbox</th><th>sender</th><th>subject</th><th>worth acting on</th><th>category / action</th>
-<th>urgency</th><th>confidence</th><th>gate verdict</th><th>Gmail tab</th><th>mark</th></tr>
-${d.rows.map((r) => tableRow(r, d))}</table>`);
-
-export const recheckPage = (run: RecheckRun, rows: { d: Disagreement; answers: Truth; truth: Truth }[]) => layout(html`<p><a href="/">back</a></p>
-<h1>Re-check ${run.id}: question set ${run.questionVersion}</h1>
+export const recheckPage = (run: RecheckRun, rows: { d: Disagreement; answers: Truth; truth: Truth }[]) => layout(`Re-check ${run.id}`, STYLE, html`<header>
+<div><h1>Re-check ${run.id}</h1>
+<p>question set ${run.questionVersion}</p></div>
+<a href="/">Email triage</a>
+</header>
+<main>
 <p>${run.scores
     ? html`${FIELDS.map(([label, field]) => `${label} ${run.scores![field]}/${run.scores!.compared}`).join(", ")}, ${run.skipped} couldn't check`
     : "still running"}</p>
-${run.error && html`<p>error: ${run.error}</p>`}
-
-<table>
+${run.error && html`<p class="hot">error: ${run.error}</p>`}
+<div class="scroll"><table>
 <tr><th>sender</th><th>subject</th><th>new answer</th><th>your mark</th><th>disagree on</th></tr>
 ${rows.map(({ d, answers, truth }) => html`<tr>
 <td>${d.sender}</td>
@@ -136,4 +144,5 @@ ${rows.map(({ d, answers, truth }) => html`<tr>
 <td>${answer(truth)}${d.mark.kind === "right" && " (original, marked right)"}</td>
 <td>${FIELDS.filter(([, field]) => !d.agreement[field]).map(([label]) => label).join(", ")}</td>
 </tr>
-`)}</table>`);
+`)}</table></div>
+</main>`);
