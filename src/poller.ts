@@ -3,6 +3,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Settings } from "./config.ts";
 import type { Db } from "./db.ts";
+import { toEvent } from "./events.ts";
 import { GmailError, type Gmail, type OpenGmail } from "./gmail.ts";
 import { NeedsSignIn } from "./google_auth.ts";
 import { buildInput, JevConfigError, type JevClient } from "./jev.ts";
@@ -122,7 +123,8 @@ export class Checker {
       return false;
     }
     if (newRef) db.saveMessage(account, newRef);
-    db.recordTriage(id, result, qs.version, email.body.length, input.wasCut);
+    const event = toEvent(db.messageItem(id, `${account} (Gmail)`), result.answers, settings);
+    db.recordTriage(id, result, qs.version, email.body.length, input.wasCut, event);
     return true;
   }
 

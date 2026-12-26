@@ -55,6 +55,7 @@ test("a run stores scores and results, and keeps the marks it compared with", as
   }]);
   assert.deepEqual(results(), [["m1", null], ["m2", null]]);
   assert.match(jev.texts[0]!, /Subject: Subject m1\n[^]*body of m1/);
+  assert.deepEqual(db.openEvents(), []);
   assert.deepEqual(db.listRows(), before);
 
   db.addMark("m2", RIGHT, NOW);

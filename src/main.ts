@@ -30,7 +30,7 @@ const checker = new Checker(deps);
 const rechecker = new Rechecker(deps, stop.signal);
 const app = createApp({ ...deps, checker, rechecker, signin: new SignIn(settings, env), tokens });
 
-const server = serve({ fetch: app.fetch, port: 8000, hostname: env.HOST || "127.0.0.1" }, ({ address, port }) => {
+const server = serve({ fetch: app.fetch, port: Number(env.PORT || 8000), hostname: env.HOST || "127.0.0.1" }, ({ address, port }) => {
   log(`listening on ${address}:${port}`);
   void checker.runForever(stop.signal); // only once the port is ours: a second copy must not check mail
 });

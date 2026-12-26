@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mock, type TestContext } from "node:test";
 import type { Settings } from "../src/config.ts";
+import type { BoardEvent } from "../src/events.ts";
 import { GmailError, type Gmail } from "../src/gmail.ts";
 import type { Email, JevResult, Mark, MessageRef, SearchPage, TriageAnswers } from "../src/models.ts";
 import { loadQuestions } from "../src/questions.ts";
@@ -25,7 +26,7 @@ export function tempDir(t: TestContext): string {
 
 export function settings(overrides: Partial<Settings> = {}): Settings {
   return {
-    accounts: ["personal"], checkIntervalSeconds: 300, publicBaseUrl: "http://localhost:8000", dataDir: "/nonexistent",
+    accounts: ["personal"], people: [], checkIntervalSeconds: 300, publicBaseUrl: "http://localhost:8000", dataDir: "/nonexistent",
     questionsPath: QUESTIONS, skipBelow: 0.3, proceedAt: 0.7, yesAt: 0.5, maxAttempts: 3, bodyCharLimit: 50_000,
     jevModel: "jev-1.16.0", jevBaseUrl: "https://jev.invalid", gmailMcpUrl: "https://gmail.invalid/mcp", ...overrides,
   };
@@ -50,6 +51,14 @@ export function ref(id: string, overrides: Partial<MessageRef> = {}): MessageRef
   return {
     id, threadId: "t1", sender: `${id}@example.com`, date: new Date(NOW.getTime() - HOUR), labelIds: ["INBOX"],
     subject: `Subject ${id}`, snippet: "snip", viewUrl: "", ...overrides,
+  };
+}
+
+export function event(sourceId: string, overrides: Partial<BoardEvent> = {}): BoardEvent {
+  return {
+    source: "personal (Gmail)", sourceId, title: `Title ${sourceId}`, from: "a@example.com", occurredAt: NOW,
+    link: `https://mail.google.com/${sourceId}`, category: "request", action: "draft_reply", urgency: "today", sure: true,
+    ...overrides,
   };
 }
 

@@ -23,7 +23,7 @@ const DEFAULTS = {
   gmailMcpUrl: "https://gmailmcp.googleapis.com/mcp/v1self",
 };
 
-export type Settings = typeof DEFAULTS & { accounts: string[] };
+export type Settings = typeof DEFAULTS & { accounts: string[]; people: string[] };
 
 // Settings field <- (config.toml table, key)
 const CONFIG_KEYS = [
@@ -40,6 +40,10 @@ export function loadSettings(path: string, env: Env): Settings {
   if (!Array.isArray(accounts) || !accounts.every((a) => typeof a === "string")) {
     throw new Error(`${path}: [accounts] names must be a list of strings`);
   }
+  const people = cfg.dashboard?.people ?? [];
+  if (!Array.isArray(people) || !people.every((p) => typeof p === "string" && p !== "")) {
+    throw new Error(`${path}: [dashboard] people must be a list of names`);
+  }
   const values: Record<string, unknown> = {};
   for (const [field, table, key] of CONFIG_KEYS) {
     const value = cfg[table]?.[key];
@@ -49,8 +53,8 @@ export function loadSettings(path: string, env: Env): Settings {
     }
     values[field] = value;
   }
-  const settings: Settings = { ...DEFAULTS, ...values, accounts };
-  settings.publicBaseUrl = settings.publicBaseUrl.replace(/\/+$/, "");
+  const settings: Settings = { ...DEFAULTS, ...values, accounts, people };
+  settings.publicBaseUrl = (env.PUBLIC_BASE_URL || settings.publicBaseUrl).replace(/\/+$/, "");
   settings.dataDir = env.DATA_DIR || settings.dataDir;
   settings.questionsPath = env.QUESTIONS_PATH || settings.questionsPath;
   return settings;

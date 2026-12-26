@@ -2,13 +2,15 @@
 
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { boardPage, boardQuery } from "./board.ts";
 import { MissingCredentials, type Settings } from "./config.ts";
 import type { Db } from "./db.ts";
+import { toEvent } from "./events.ts";
 import * as gate from "./gate.ts";
 import { SignInError, type SignIn, type Tokens } from "./google_auth.ts";
 import { buildInput, JevError, type JevClient } from "./jev.ts";
 import { log } from "./log.ts";
-import { ACTIONS, CATEGORIES, NONE_FITS, type Mark } from "./models.ts";
+import { ACTIONS, CATEGORIES, iso, NONE_FITS, type Mark } from "./models.ts";
 import type { Checker } from "./poller.ts";
 import { QuestionsError, type QuestionSet } from "./questions.ts";
 import { truthFor, view, type Rechecker } from "./recheck.ts";
@@ -93,7 +95,9 @@ export function createApp({ settings, db, checker, rechecker, signin, tokens, je
     const { text, wasCut } = buildInput(
       { id, threadId: id, sender, to: [], date: when, subject, body, attachmentNames: [] }, settings.bodyCharLimit);
     try {
-      db.recordTriage(id, await jev.classify(text, qs), qs.version, body.length, wasCut);
+      const result = await jev.classify(text, qs);
+      const event = toEvent(db.messageItem(id, "test"), result.answers, settings);
+      db.recordTriage(id, result, qs.version, body.length, wasCut, event);
     } catch (e) {
       if (!(e instanceof JevError)) throw e;
       db.recordFailure(id, String(e));
@@ -132,6 +136,42 @@ export function createApp({ settings, db, checker, rechecker, signin, tokens, je
     return c.html(recheckPage(run, db.recheckDisagreements(run.id).map((d) => ({
       d, answers: view(d.new, settings.yesAt), truth: truthFor(d.mark, d.original, settings.yesAt),
     }))));
+  });
+
+  const board = (c: Context, cleared: Record<string, string> = {}) =>
+    c.redirect(`/dashboard${boardQuery({ source: c.req.query("source") ?? null, as: c.req.query("as") ?? null, ...cleared })}`, 303);
+
+  app.get("/dashboard", (c) => {
+    const { people } = settings;
+    const source = c.req.query("source") || null;
+    const as = people.find((name) => name === c.req.query("as")) ?? people[0] ?? null;
+    const open = db.openEvents();
+    // the chosen source stays listed after its last card is cleared
+    const sources = [...new Set([...open.map((card) => card.source), ...(source ? [source] : [])])].sort();
+    const last = db.getEvent(Number(c.req.query("cleared")));
+    const cleared = last?.clearedAt && iso(last.clearedAt) === c.req.query("at") ? last : null;
+    return c.html(boardPage({
+      cards: open.filter((card) => source === null || card.source === source), sources, source, people, as, cleared,
+    }));
+  });
+
+  app.post("/dashboard/:id{[0-9]+}/clear", async (c) => {
+    const id = Number(c.req.param("id"));
+    if (!db.getEvent(id)) return c.notFound();
+    const { state, by } = await textFields(c);
+    if (state !== "done" && state !== "dismissed") return c.text("invalid state", 400);
+    const { people } = settings;
+    if (people.length && !people.includes(by ?? "")) return c.text("unknown name", 400);
+    const when = now();
+    return db.clearEvent(id, state, people.length ? by! : null, when)
+      ? board(c, { cleared: String(id), at: iso(when) }) : board(c); // someone cleared it first
+  });
+
+  app.post("/dashboard/:id{[0-9]+}/undo", async (c) => {
+    const id = Number(c.req.param("id"));
+    if (!db.getEvent(id)) return c.notFound();
+    db.undoClear(id, (await textFields(c)).at ?? "");
+    return board(c);
   });
 
   app.get("/signin/:account", (c) => {

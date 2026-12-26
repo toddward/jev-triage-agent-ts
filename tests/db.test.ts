@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { Db } from "../src/db.ts";
-import type { Mark } from "../src/models.ts";
-import { answers, HOUR, jevResult, NOW, ref, RIGHT, tempDir } from "./helpers.ts";
+import { iso, type Mark } from "../src/models.ts";
+import { answers, captureLog, event, HOUR, jevResult, NOW, ref, RIGHT, tempDir } from "./helpers.ts";
 
 const LATER = new Date(NOW.getTime() + HOUR);
 const WRONG: Mark = { kind: "wrong", worth: false, category: "bulk", action: "file", note: "newsletter" };
@@ -55,6 +55,7 @@ test("opens a database from before the newest columns", (t) => {
   const db = new Db(path); // the second open finds the columns and leaves them
   const [row] = db.listRows();
   assert.deepEqual([row!.messageId, row!.viewUrl, row!.received], ["m1", "", new Date("2026-12-20T10:00:00.123Z")]);
+  assert.deepEqual(db.openEvents(), []);
   db.recordTriage("m1", jevResult(), "v1", 10, false);
   db.addMark("m1", RIGHT, NOW);
   db.addMark("m1", WRONG, LATER);
@@ -180,4 +181,54 @@ test("creates the folder and keeps data across opens", (t) => {
   new Db(path).saveMessage("personal", ref("m1"));
   assert.ok(existsSync(path));
   assert.deepEqual(new Db(path).knownIds("personal"), new Set(["m1"]));
+});
+
+test("events are saved once per source and listed newest first", () => {
+  const db = memory();
+  assert.equal(db.saveEvent(event("m1")), true);
+  assert.equal(db.saveEvent(event("m1", { title: "again" })), false);
+  assert.equal(db.saveEvent(event("m1", { source: "House alerts", occurredAt: LATER, link: null, sure: false })), true);
+  assert.throws(() => db.saveEvent(event("m2", { urgency: "soon" })), { name: "EventError" });
+  const open = { state: "open", clearedBy: null, clearedAt: null };
+  assert.deepEqual(db.openEvents(), [
+    { id: 2, ...event("m1", { source: "House alerts", occurredAt: LATER, link: null, sure: false }), ...open },
+    { id: 1, ...event("m1"), ...open },
+  ]);
+});
+
+test("the first clearing of a card counts, and a repeat doesn't bring it back", () => {
+  const db = memory();
+  db.saveEvent(event("m1"));
+  assert.equal(db.clearEvent(1, "done", "Alex", NOW), true);
+  assert.equal(db.clearEvent(1, "dismissed", "Sam", LATER), false);
+  const { state, clearedBy, clearedAt } = db.getEvent(1)!;
+  assert.deepEqual([state, clearedBy, clearedAt], ["done", "Alex", NOW]);
+  assert.equal(db.saveEvent(event("m1")), false);
+  assert.deepEqual(db.openEvents(), []);
+  assert.equal(db.getEvent(2), null);
+});
+
+test("undo only reverses the clearing it was shown for", () => {
+  const db = memory();
+  db.saveEvent(event("m1"));
+  db.clearEvent(1, "done", "Alex", NOW);
+  assert.equal(db.undoClear(1, iso(LATER)), false);
+  assert.equal(db.undoClear(1, iso(NOW)), true);
+  const { state, clearedBy, clearedAt } = db.getEvent(1)!;
+  assert.deepEqual([state, clearedBy, clearedAt], ["open", null, null]);
+  assert.equal(db.undoClear(1, iso(NOW)), false);
+  db.clearEvent(1, "dismissed", "Sam", LATER);
+  assert.equal(db.undoClear(1, iso(NOW)), false);
+  assert.equal(db.getEvent(1)!.state, "dismissed");
+});
+
+test("a dashboard event that can't be saved doesn't lose the classification", (t) => {
+  const { lines, errors } = captureLog(t);
+  const db = memory();
+  db.saveMessage("personal", ref("m1"));
+  db.recordTriage("m1", jevResult(), "v1", 10, false, event("m1", { action: "dance" }));
+  assert.equal(db.listRows()[0]!.status, "ok");
+  assert.deepEqual(db.openEvents(), []);
+  assert.deepEqual(lines, ["dashboard event for m1 not saved"]);
+  assert.match(String(errors[0]), /EventError: .*action/);
 });

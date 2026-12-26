@@ -15,7 +15,7 @@ const MINIMAL = '[accounts]\nnames = ["personal"]\n';
 
 test("defaults", (t) => {
   assert.deepEqual(loadSettings(config(t, MINIMAL), {}), {
-    accounts: ["personal"], checkIntervalSeconds: 300, publicBaseUrl: "http://localhost:8000", dataDir: "/data",
+    accounts: ["personal"], people: [], checkIntervalSeconds: 300, publicBaseUrl: "http://localhost:8000", dataDir: "/data",
     questionsPath: "/app/tuning/questions.toml", skipBelow: 0.3, proceedAt: 0.7, yesAt: 0.5, maxAttempts: 3,
     bodyCharLimit: 50_000, jevModel: "jev-1.16.0", jevBaseUrl: "https://api.us.typesafe.ai",
     gmailMcpUrl: "https://gmailmcp.googleapis.com/mcp/v1self",
@@ -39,9 +39,16 @@ public_base_url = "http://example.test:9000/"
     [["personal", "family"], 60, 0.2, 0.8, 0.6, "http://example.test:9000"]);
 });
 
-test("environment overrides the paths", (t) => {
-  const s = loadSettings(config(t, MINIMAL), { DATA_DIR: "/d", QUESTIONS_PATH: "/q.toml" });
-  assert.deepEqual([s.dataDir, s.questionsPath], ["/d", "/q.toml"]);
+test("dashboard people", (t) => {
+  const people = (line: string) => loadSettings(config(t, `${MINIMAL}[dashboard]\n${line}\n`), {}).people;
+  assert.deepEqual(people('people = ["Alex", "Sam"]'), ["Alex", "Sam"]);
+  for (const bad of ['people = "Alex"', 'people = [""]', "people = [1]"]) assert.throws(() => people(bad), /people/);
+});
+
+test("environment overrides the paths and the public address", (t) => {
+  const env = { DATA_DIR: "/d", QUESTIONS_PATH: "/q.toml", PUBLIC_BASE_URL: "http://10.0.0.5:8001/" };
+  const s = loadSettings(config(t, MINIMAL), env);
+  assert.deepEqual([s.dataDir, s.questionsPath, s.publicBaseUrl], ["/d", "/q.toml", "http://10.0.0.5:8001"]);
 });
 
 test("a wrong type stops the start", (t) => {

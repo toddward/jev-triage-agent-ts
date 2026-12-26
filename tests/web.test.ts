@@ -126,6 +126,13 @@ test("a sample is classified and its body isn't stored", async (t) => {
   }
 });
 
+test("a promoted sample gets a dashboard card", async (t) => {
+  const { db, post } = setup(t);
+  await post("/test", SAMPLE);
+  assert.deepEqual(db.openEvents().map((c) => [c.source, c.title, c.from, c.occurredAt, c.link]),
+    [["test", "Sample", "s@example.com", NOW, null]]);
+});
+
 test("a failed or incomplete sample", async (t) => {
   const { db, jev, post } = setup(t);
   assert.equal((await post("/test", { ...SAMPLE, body: "" })).status, 422);

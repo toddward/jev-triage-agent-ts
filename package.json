@@ -7,6 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "demo": "node demo/start.ts",
     "test": "tsc && node --test tests/*.test.ts"
   },
   "dependencies": {
